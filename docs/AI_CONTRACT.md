@@ -1,61 +1,35 @@
 
-# AccessPulse – API Contract
+# AccessPulse – AI Service Contract
 
 ## 1. Project Information
+
 Project: AccessPulse
-API Version: v1
-Backend: Java Spring Boot
-Frontend: React.js
-AI Service: Python FastAPI
+AI Language: Python
+Framework: FastAPI
+Responsibility: Accessibility barrier detection using image analysis.
 
-## 2. Base URLs
+## 2. AI Service Configuration
 
-Frontend: http://localhost:5173
-Backend: http://localhost:8080
-AI Service: http://localhost:8000
+Local Base URL:
+http://localhost:8000
 
-All frontend requests must go through the Spring Boot backend.
+API Version:
+v1
 
-The frontend must NOT communicate directly with the database or AI service.
+Endpoint:
+POST /api/v1/analyze
 
-## 3. Backend API Endpoints
+The AI service must run independently from the Java backend.
 
-Base path: /api/v1
-
-### Authentication
-POST /auth/register
-POST /auth/login
-
-### Places
-GET /places
-GET /places/{id}
-
-### Accessibility Reports
-POST /reports
-GET /reports
-GET /reports/{id}
-GET /places/{id}/reports
-
-### Community Verification
-POST /reports/{id}/verifications
-
-### AI Analysis
-POST /ai/analyze
-
-## 4. Accessibility Report Submission
-
-Endpoint: POST /reports
+## 3. Input Requirements
 
 Content-Type: multipart/form-data
 
-Fields:
-- placeId: Long
-- facilityType: String
-- reportedStatus: String
-- description: String
-- image: File
+Required fields:
+- image: Uploaded image file
+- facilityType: Type of accessibility facility
 
-Facility types:
+Supported facility types:
 - RAMP
 - LIFT
 - ENTRANCE
@@ -63,53 +37,102 @@ Facility types:
 - PATHWAY
 - OTHER
 
-Reported statuses:
-- AVAILABLE
-- BLOCKED
-- NOT_WORKING
-- UNKNOWN
+Supported image formats:
+- JPG
+- JPEG
+- PNG
 
-## 5. Standard API Response
+## 4. AI Detection Requirements
 
-Successful responses should use a consistent JSON structure.
+The AI service should identify visible accessibility barriers, such as:
+
+- Blocked wheelchair ramps
+- Obstructed pathways
+- Stair-only entrances
+- Visible lift-related warning signs
+- Other visible accessibility obstacles
+
+The AI must distinguish between:
+- Barrier detected
+- No visible barrier detected
+- Uncertain detection
+
+Important:
+AI must not claim that a lift is operational or non-operational based only on an ordinary photograph.
+
+## 5. Expected JSON Response
+
+Example response:
 
 {
   "success": true,
-  "message": "Report submitted successfully",
-  "data": {}
+  "detected": true,
+  "barrierType": "BLOCKED_RAMP",
+  "confidence": 0.94,
+  "description": "The wheelchair ramp appears obstructed."
 }
 
-Error responses:
+For no visible barrier:
+
+{
+  "success": true,
+  "detected": false,
+  "barrierType": "NONE",
+  "confidence": 0.89,
+  "description": "No visible accessibility barrier was detected."
+}
+
+For uncertain detection:
+
+{
+  "success": true,
+  "detected": null,
+  "barrierType": "UNCERTAIN",
+  "confidence": 0.42,
+  "description": "The image does not provide sufficient evidence for reliable classification."
+}
+
+## 6. Error Response
 
 {
   "success": false,
-  "message": "Invalid request",
-  "data": null
+  "detected": null,
+  "barrierType": "ERROR",
+  "confidence": 0.0,
+  "description": "Unable to analyse the uploaded image."
 }
 
-## 6. AI Integration
+## 7. AI Development Requirements
 
-Spring Boot communicates with the Python AI service.
+The AI team member must:
 
-AI endpoint:
-POST http://localhost:8000/api/v1/analyze
+1. Select a suitable pretrained computer vision model.
+2. Prepare the image preprocessing pipeline.
+3. Implement barrier classification.
+4. Return confidence scores.
+5. Handle unsupported or invalid images.
+6. Test with multiple sample images.
+7. Document model limitations and accuracy.
 
-The backend sends the uploaded image and relevant facility information.
+## 8. Integration Rules
 
-The AI service returns structured JSON containing:
-- Detection result
-- Barrier type
-- Confidence score
-- Description
+1. Use the exact endpoint defined in this document.
+2. Maintain the agreed JSON field names.
+3. Return confidence as a number between 0 and 1.
+4. Do not access the PostgreSQL database directly.
+5. The Java backend will communicate with the AI service.
+6. The AI service must remain independently executable.
 
-## 7. Important Rules
+## 9. Required Deliverables
 
-1. All API paths must follow /api/v1.
-2. JSON field names must use camelCase.
-3. Dates and timestamps must use ISO 8601 format.
-4. All modules must follow the agreed request and response formats.
-5. Changes to this contract must be discussed before implementation.
+- Python source code.
+- FastAPI application.
+- requirements.txt.
+- Model setup instructions.
+- Sample test images.
+- API testing results.
+- Detection performance evaluation.
 
-## 8. Development Status
+## 10. Development Status
 
-Initial API contract – Version 1.0
+Initial AI Contract – Version 1.0
